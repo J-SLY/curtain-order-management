@@ -1,0 +1,13 @@
+services:
+  curtain:
+    build: .
+    container_name: curtain
+    ports:
+      - "21888:21888"
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+      BIND_ADDR: 0.0.0.0:21888
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

@@ -1,55 +1,52 @@
-use chrono::Utc;
-use serde::Serialize;
-pub struct Order{
-    time:Utc,
-    details:OrderDetails,
+use serde::{Deserialize, Serialize};
+#[derive(Serialize, Deserialize)]
+pub struct OrderDetails {
+    pub id: String,
+    pub customer: Customer,
+    pub status: Status,
+    pub time: String,
+    pub price: usize,
+    pub cost: usize,
+    pub profit: isize,
+    pub remark: String,
+    pub goods: Vec<GoodType>,
 }
-#[derive(Serialize)]
-struct OrderDetails{
-    customer:Customer,
-    status:Status,
-    price:usize,
-    cost:usize,
-    profit:isize,
-    remark:String,
-    goods:Vec<GoodType>
+#[derive(Serialize, Deserialize)]
+pub struct Customer {
+    pub name: String,
+    pub phone: String,
+    pub address: String,
+    pub remark: String,
 }
-#[derive(Serialize)]
-struct Customer{
-    name:String,
-    phone:String,
-    address:String,
-    remark:String
-}
-#[derive(Serialize)]
-enum Status{
+#[derive(Serialize, Deserialize)]
+pub enum Status {
     Pending,
     Producing,
     Shipped,
     Completed,
 }
-#[derive(Serialize)]
-enum GoodType{
+#[derive(Serialize, Deserialize)]
+pub enum GoodType {
     Curtain(Curtain),
 }
-#[derive(Serialize)]
-struct Curtain{
-    brand:String,
-    model:String,
-    process:ProcessType,
-    height:f32,
-    width:f32,
-    fabric:FabricType,
-    price:f32,
-    remark:String,
+#[derive(Serialize, Deserialize)]
+pub struct Curtain {
+    pub brand: String,
+    pub model: String,
+    pub process: ProcessType,
+    pub height: f32,
+    pub width: f32,
+    pub fabric: FabricType,
+    pub unit_price: f32,
+    pub remark: String,
 }
-#[derive(Serialize)]
-enum ProcessType{
+#[derive(Serialize, Deserialize)]
+pub enum ProcessType {
     KoreanPleat,
-    Grommet
+    Grommet,
 }
-#[derive(Serialize)]
-enum FabricType{
+#[derive(Serialize, Deserialize)]
+pub enum FabricType {
     FixedHeight,
     FixedWidth,
 }
