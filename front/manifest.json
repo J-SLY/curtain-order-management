@@ -8,7 +8,7 @@
   // 应用名称
   "name": "窗帘订单管理",
   // DCloud 应用 AppID（发布 App 时需申请；为空时本地开发可用）
-  "appid": "",
+  "appid": "__UNI__EA08FAB",
   // 应用描述
   "description": "窗帘订单管理系统前端",
   // 版本名称（面向用户展示）

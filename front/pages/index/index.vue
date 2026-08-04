@@ -88,12 +88,12 @@
 <script setup>
 // 引入 Vue 响应式 API 与页面生命周期钩子
 import { ref, computed } from 'vue'
-import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
+import { onLoad, onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 // 底部导航组件
 import TabBar from '../../components/tab-bar.vue'
 import { listOrders } from '../../api/order.js'
 import { ORDER_STATUS, STATUS_COLOR } from '../../common/constants.js'
-import { formatMoney } from '../../common/util.js'
+import { formatMoney, getToken } from '../../common/util.js'
 
 // 全部订单数据（从后端一次拉取后在前端过滤）
 const allOrders = ref([])
@@ -177,6 +177,14 @@ function goEdit() {
 // 页面每次显示时重新加载数据（保证从其他页面返回后数据是最新的）
 onShow(() => {
   load()
+})
+
+// 首页作为登录中转页：App 启动（onLaunch）阶段同步 reLaunch 在 App 端存在黑屏/白屏兼容问题，
+// 因此将登录态判断移到首页 onLoad——此时页面框架已就绪，跳转安全。
+onLoad(() => {
+  if (!getToken()) {
+    uni.reLaunch({ url: '/pages/login/login' })
+  }
 })
 
 // 下拉刷新时重新加载

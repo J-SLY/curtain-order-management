@@ -18,9 +18,10 @@ export default {
    * 若无本地 Token，则直接重定向到登录页，防止未登录直接进入首页。
    */
   onLaunch: function () {
-    if (!getToken()) {
-      uni.reLaunch({ url: '/pages/login/login' })
-    } else {
+    // 说明：不在此处做同步 reLaunch 跳转登录页——App 启动阶段同步跳转在 App 端（vue3）
+    // 存在黑屏/白屏兼容问题（首页尚未就绪）。改为在首页 pages/index/index.vue 的
+    // onLoad 中统一做登录态判断与跳转，将首页作为中转页。
+    if (getToken()) {
       // 已登录：同步当前 Token 的权限，供底部导航等按权限渲染
       refreshMe().catch(() => {})
     }
