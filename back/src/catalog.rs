@@ -183,6 +183,10 @@ pub async fn new_brand(
     let t = normalize_type(&req.r#type);
     let brand = req.brand.trim().to_string();
     let model = req.model.trim().to_string();
+    // 记录参数用于日志输出（t/brand/model 随后被移入阻塞闭包）
+    let log_t = t.clone();
+    let log_brand = brand.clone();
+    let log_model = model.clone();
     // 品牌与型号必填校验
     if brand.is_empty() || model.is_empty() {
         return HttpResponse::BadRequest()
@@ -196,12 +200,19 @@ pub async fn new_brand(
     .await;
     match result {
         // 新增成功
-        Ok(Ok(true)) => HttpResponse::Ok().json(serde_json::json!({"ok": true})),
+        Ok(Ok(true)) => {
+            log::info!("新增品牌型号成功: 类型 {}，品牌 {}，型号 {}", log_t, log_brand, log_model);
+            HttpResponse::Ok().json(serde_json::json!({"ok": true}))
+        }
         // 已存在相同组合
         Ok(Ok(false)) => {
+            log::warn!("新增品牌型号失败: 品牌 {} 型号 {} 已存在", log_brand, log_model);
             HttpResponse::Conflict().json(serde_json::json!({"error": "品牌型号已存在"}))
         }
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"})),
+        _ => {
+            log::error!("新增品牌型号失败: 保存出错");
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"}))
+        }
     }
 }
 
@@ -229,6 +240,10 @@ pub async fn delete_brand(
     let t = normalize_type(&req.r#type);
     let brand = req.brand.trim().to_string();
     let model = req.model.trim().to_string();
+    // 记录参数用于日志输出（t/brand/model 随后被移入阻塞闭包）
+    let log_t = t.clone();
+    let log_brand = brand.clone();
+    let log_model = model.clone();
     if brand.is_empty() || model.is_empty() {
         return HttpResponse::BadRequest()
             .json(serde_json::json!({"error": "品牌和型号不能为空"}));
@@ -241,12 +256,19 @@ pub async fn delete_brand(
     .await;
     match result {
         // 删除成功
-        Ok(Ok(true)) => HttpResponse::Ok().json(serde_json::json!({"ok": true})),
+        Ok(Ok(true)) => {
+            log::info!("删除品牌型号成功: 类型 {}，品牌 {}，型号 {}", log_t, log_brand, log_model);
+            HttpResponse::Ok().json(serde_json::json!({"ok": true}))
+        }
         // 要删除的条目不存在
         Ok(Ok(false)) => {
+            log::warn!("删除品牌型号失败: 品牌 {} 型号 {} 不存在", log_brand, log_model);
             HttpResponse::NotFound().json(serde_json::json!({"error": "品牌型号不存在"}))
         }
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "删除失败"})),
+        _ => {
+            log::error!("删除品牌型号失败: 删除出错");
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "删除失败"}))
+        }
     }
 }
 
@@ -402,6 +424,9 @@ pub async fn save_template(
     // 去除类型标识与名称的首尾空白
     tpl.r#type = tpl.r#type.trim().to_string();
     tpl.label = tpl.label.trim().to_string();
+    // 记录参数用于日志输出（tpl 随后被移入阻塞闭包）
+    let log_type = tpl.r#type.clone();
+    let log_label = tpl.label.clone();
     // 必填校验：类型标识与名称均不能为空
     if tpl.r#type.is_empty() || tpl.label.is_empty() {
         return HttpResponse::BadRequest()
@@ -414,8 +439,14 @@ pub async fn save_template(
     })
     .await;
     match result {
-        Ok(Ok(true)) => HttpResponse::Ok().json(serde_json::json!({"ok": true})),
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"})),
+        Ok(Ok(true)) => {
+            log::info!("保存商品类型模板成功: 类型 {}，名称 {}", log_type, log_label);
+            HttpResponse::Ok().json(serde_json::json!({"ok": true}))
+        }
+        _ => {
+            log::error!("保存商品类型模板失败: 保存出错");
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"}))
+        }
     }
 }
 
@@ -426,6 +457,8 @@ pub async fn delete_template(
     req: web::Json<DeleteTypeReq>,
 ) -> impl Responder {
     let t = req.r#type.trim().to_string();
+    // 记录类型标识用于日志输出（t 随后被移入阻塞闭包）
+    let log_t = t.clone();
     if t.is_empty() {
         return HttpResponse::BadRequest().json(serde_json::json!({"error": "类型标识不能为空"}));
     }
@@ -437,9 +470,18 @@ pub async fn delete_template(
     .await;
     match result {
         // 删除成功
-        Ok(Ok(true)) => HttpResponse::Ok().json(serde_json::json!({"ok": true})),
+        Ok(Ok(true)) => {
+            log::info!("删除商品类型模板成功: 类型 {}", log_t);
+            HttpResponse::Ok().json(serde_json::json!({"ok": true}))
+        }
         // 类型不存在
-        Ok(Ok(false)) => HttpResponse::NotFound().json(serde_json::json!({"error": "类型不存在"})),
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "删除失败"})),
+        Ok(Ok(false)) => {
+            log::warn!("删除商品类型模板失败: 类型 {} 不存在", log_t);
+            HttpResponse::NotFound().json(serde_json::json!({"error": "类型不存在"}))
+        }
+        _ => {
+            log::error!("删除商品类型模板失败: 删除出错");
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "删除失败"}))
+        }
     }
 }

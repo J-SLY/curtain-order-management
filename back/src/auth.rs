@@ -369,6 +369,10 @@ pub async fn issue_token(
     body: web::Json<IssueTokenReq>,
 ) -> impl Responder {
     let body = body.into_inner();
+    // 记录请求参数用于日志输出（body 随后被移入阻塞闭包）
+    let log_expires_in = body.expires_in;
+    let log_perm_count = body.permissions.as_ref().map(|p| p.len()).unwrap_or(0);
+    let log_remark = body.remark.clone();
     let cur_token = req
         .headers()
         .get("X-Api-Token")
@@ -403,10 +407,23 @@ pub async fn issue_token(
     })
     .await;
     match result {
-        Ok(Ok(token)) => HttpResponse::Ok().json(serde_json::json!({"token": token})),
-        Ok(Err(IssueError::Forbidden)) => HttpResponse::Forbidden()
-            .json(serde_json::json!({"error": "无权限签发包含更高权限的 Token"})),
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "签发失败"})),
+        Ok(Ok(token)) => {
+            log::info!(
+                "签发子 Token 成功: 有效期 {:?} 秒，权限 {} 项，备注 {:?}",
+                log_expires_in,
+                log_perm_count,
+                log_remark
+            );
+            HttpResponse::Ok().json(serde_json::json!({"token": token}))
+        }
+        Ok(Err(IssueError::Forbidden)) => {
+            log::warn!("签发子 Token 被拒绝: 请求的权限超出签发者拥有的权限");
+            HttpResponse::Forbidden().json(serde_json::json!({"error": "无权限签发包含更高权限的 Token"}))
+        }
+        _ => {
+            log::error!("签发子 Token 失败: 保存出错");
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "签发失败"}))
+        }
     }
 }
 
@@ -425,12 +442,19 @@ pub async fn revoke_token(
     .await;
     match result {
         // 吊销成功
-        Ok(Ok(true)) => HttpResponse::Ok().json(serde_json::json!({"ok": true})),
+        Ok(Ok(true)) => {
+            log::info!("吊销 Token 成功");
+            HttpResponse::Ok().json(serde_json::json!({"ok": true}))
+        }
         // Token 不存在或已被吊销
         Ok(Ok(false)) => {
+            log::warn!("吊销 Token 失败: Token 不存在或已被吊销");
             HttpResponse::NotFound().json(serde_json::json!({"error": "Token 不存在或已吊销"}))
         }
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "吊销失败"})),
+        _ => {
+            log::error!("吊销 Token 失败: 保存出错");
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "吊销失败"}))
+        }
     }
 }
 
@@ -492,6 +516,11 @@ pub async fn token_me(req: HttpRequest, store: web::Data<Mutex<TokenStore>>) -> 
 
 /// 生成 401 未授权响应（Token 缺失 / 无效 / 已过期 / 已吊销）。
 fn unauthorized(req: ServiceRequest) -> Result<ServiceResponse<BoxBody>, Error> {
+    log::warn!(
+        "认证失败: {} {}（Token 缺失、无效、已过期或已吊销）",
+        req.method(),
+        req.path()
+    );
     Ok(req.into_response(
         HttpResponse::Unauthorized().json(serde_json::json!({"error": "未授权"})),
     ))
@@ -499,6 +528,11 @@ fn unauthorized(req: ServiceRequest) -> Result<ServiceResponse<BoxBody>, Error> 
 
 /// 生成 403 无权限响应（Token 有效但缺少所需权限）。
 fn forbidden(req: ServiceRequest) -> Result<ServiceResponse<BoxBody>, Error> {
+    log::warn!(
+        "无权限: {} {}（Token 有效但缺少所需权限）",
+        req.method(),
+        req.path()
+    );
     Ok(req.into_response(
         HttpResponse::Forbidden().json(serde_json::json!({"error": "无权限"})),
     ))

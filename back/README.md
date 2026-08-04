@@ -46,10 +46,14 @@ docker compose up -d --build
 ### 常用命令
 
 ```bash
-docker compose logs -f    # 查看日志
+docker compose logs -f    # 查看日志（控制台实时输出）
 docker compose restart     # 重启
 docker compose down        # 停止
 ```
+
+> 日志同时写入 `<DATA_DIR>/logs/app.log`（容器内为 `/data/logs/app.log`，
+> 即宿主机的 `data/logs/app.log`），便于持久化排查。日志级别可通过
+> `RUST_LOG` 环境变量调整（默认 `info`）。
 
 ## 环境变量
 
@@ -60,6 +64,7 @@ docker compose down        # 停止
 | `DATA_DIR` | 否 | `data`（镜像内为 `/data`） | 数据目录 |
 | `ORDER_PREFIX` | 否 | `T` | 订单号前缀 |
 | `ID_DIGITS` | 否 | `3` | 订单号位数 |
+| `RUST_LOG` | 否 | `info` | 日志级别 |
 
 ## API 文档
 
@@ -826,8 +831,10 @@ data/
 ├── catalog/
 │   ├── brands.json         # 品牌/型号字典（按商品类型）
 │   └── templates.json      # 商品类型模板
-└── auth/
-    └── tokens.json         # Token 记录
+├── auth/
+│   └── tokens.json         # Token 记录
+└── logs/
+    └── app.log             # 运行日志（追加写入）
 ```
 
 ## 本地开发

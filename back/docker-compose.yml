@@ -23,6 +23,8 @@ services:
       BIND_ADDR: 0.0.0.0:21888
       # 容器内数据目录
       DATA_DIR: /data
+      # 日志级别（可通过 .env 覆盖）
+      RUST_LOG: ${RUST_LOG:-info}
     # 卷挂载：宿主 ./data 持久化到容器 /data
     volumes:
       - ./data:/data

@@ -48,7 +48,7 @@ pub struct Customer {
 }
 
 /// 订单状态枚举。
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Status {
     /// 待处理
     Pending,

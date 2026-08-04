@@ -68,6 +68,8 @@ pub async fn new_order(
     order: web::Json<OrderDetails>,
 ) -> impl Responder {
     let mut order = order.into_inner();
+    // 记录订单号用于日志输出（order 随后被移入阻塞闭包）
+    let log_id = order.id.clone();
     let store = store.clone();
     let config = config.clone();
     let result = web::block(move || -> Result<OrderDetails, NewOrderError> {
@@ -89,11 +91,18 @@ pub async fn new_order(
     })
     .await;
     match result {
-        Ok(Ok(order)) => HttpResponse::Ok().json(order),
+        Ok(Ok(order)) => {
+            log::info!("新建订单 {} 成功", order.id);
+            HttpResponse::Ok().json(order)
+        }
         Ok(Err(NewOrderError::Conflict)) => {
+            log::warn!("新建订单失败: 订单号 {} 已存在", log_id);
             HttpResponse::Conflict().json(serde_json::json!({"error": "订单已存在"}))
         }
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"})),
+        _ => {
+            log::error!("新建订单 {} 失败: 保存出错", log_id);
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"}))
+        }
     }
 }
 
@@ -104,6 +113,8 @@ pub async fn get_order(
     path: web::Path<String>,
 ) -> impl Responder {
     let id = path.into_inner();
+    // 记录订单号用于日志输出
+    let log_id = id.clone();
     let store = store.clone();
     let result = web::block(move || {
         let store = store.lock().unwrap();
@@ -112,8 +123,14 @@ pub async fn get_order(
     .await;
     match result {
         Ok(Ok(Some(order))) => HttpResponse::Ok().json(order),
-        Ok(Ok(None)) => HttpResponse::NotFound().json(serde_json::json!({"error": "订单不存在"})),
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "读取失败"})),
+        Ok(Ok(None)) => {
+            log::warn!("查询订单 {} 失败: 订单不存在", log_id);
+            HttpResponse::NotFound().json(serde_json::json!({"error": "订单不存在"}))
+        }
+        _ => {
+            log::error!("查询订单 {} 失败: 读取出错", log_id);
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "读取失败"}))
+        }
     }
 }
 
@@ -152,11 +169,18 @@ pub async fn edit_order(
     })
     .await;
     match result {
-        Ok(Ok(true)) => HttpResponse::Ok().json(order),
+        Ok(Ok(true)) => {
+            log::info!("更新订单 {} 成功", order.id);
+            HttpResponse::Ok().json(order)
+        }
         Ok(Ok(false)) => {
+            log::warn!("更新订单 {} 失败: 订单不存在", order.id);
             HttpResponse::NotFound().json(serde_json::json!({"error": "订单不存在"}))
         }
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"})),
+        _ => {
+            log::error!("更新订单 {} 失败: 保存出错", order.id);
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"}))
+        }
     }
 }
 
@@ -178,6 +202,9 @@ pub async fn set_order_status(
     let req = req.into_inner();
     let id = req.id.trim().to_string();
     let status = req.status;
+    // 记录参数用于日志输出（id/status 随后被移入阻塞闭包）
+    let log_id = id.clone();
+    let log_status = status.clone();
     if id.is_empty() {
         return HttpResponse::BadRequest().json(serde_json::json!({"error": "订单号不能为空"}));
     }
@@ -188,11 +215,18 @@ pub async fn set_order_status(
     })
     .await;
     match result {
-        Ok(Ok(true)) => HttpResponse::Ok().json(serde_json::json!({"ok": true})),
+        Ok(Ok(true)) => {
+            log::info!("修改订单 {} 状态为 {:?} 成功", log_id, log_status);
+            HttpResponse::Ok().json(serde_json::json!({"ok": true}))
+        }
         Ok(Ok(false)) => {
+            log::warn!("修改订单 {} 状态失败: 订单不存在", log_id);
             HttpResponse::NotFound().json(serde_json::json!({"error": "订单不存在"}))
         }
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"})),
+        _ => {
+            log::error!("修改订单 {} 状态失败: 保存出错", log_id);
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "保存失败"}))
+        }
     }
 }
 
@@ -210,6 +244,8 @@ pub async fn delete_order(
     req: web::Json<DeleteOrderReq>,
 ) -> impl Responder {
     let id = req.id.trim().to_string();
+    // 记录订单号用于日志输出（id 随后被移入阻塞闭包）
+    let log_id = id.clone();
     if id.is_empty() {
         return HttpResponse::BadRequest().json(serde_json::json!({"error": "订单号不能为空"}));
     }
@@ -220,10 +256,17 @@ pub async fn delete_order(
     })
     .await;
     match result {
-        Ok(Ok(true)) => HttpResponse::Ok().json(serde_json::json!({"ok": true})),
+        Ok(Ok(true)) => {
+            log::info!("删除订单 {} 成功", log_id);
+            HttpResponse::Ok().json(serde_json::json!({"ok": true}))
+        }
         Ok(Ok(false)) => {
+            log::warn!("删除订单 {} 失败: 订单不存在", log_id);
             HttpResponse::NotFound().json(serde_json::json!({"error": "订单不存在"}))
         }
-        _ => HttpResponse::InternalServerError().json(serde_json::json!({"error": "删除失败"})),
+        _ => {
+            log::error!("删除订单 {} 失败: 删除出错", log_id);
+            HttpResponse::InternalServerError().json(serde_json::json!({"error": "删除失败"}))
+        }
     }
 }

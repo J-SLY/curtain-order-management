@@ -21,9 +21,9 @@ serde_json = "1"
 tokio = { version = "1", features = ["full"] }
 # 日期时间处理（订单按日期分文件存储）
 chrono = "0.4"
-# 日志初始化
-env_logger = "0.10"
 # 日志门面（log::info 等）
 log = "0.4"
+# 文件日志：输出到控制台与 <DATA_DIR>/logs/app.log
+flexi_logger = "0.31.9"
 # 随机数生成（用于生成 Token）
 rand = "0.8"
