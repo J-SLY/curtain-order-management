@@ -1,8 +1,15 @@
 <!DOCTYPE html>
+<!-- ============================================================================
+  H5 端入口页面（仅本地/H5 运行时使用）
+  - 根据是否支持 cover（安全区常量 env/constant）动态生成合适的 viewport
+  - 挂载 #app 根节点并引入 main.js 启动应用
+  ============================================================================ -->
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <!-- 动态生成 viewport：支持安全区时增加 viewport-fit=cover，避免刘海屏遮挡 -->
     <script>
+      // 检测当前环境是否支持 CSS 环境变量（cover 支持）
       var coverSupport =
         'CSS' in window &&
         typeof CSS.supports === 'function' &&
@@ -13,10 +20,13 @@
           '" />'
       )
     </script>
+    <!-- 页面标题 -->
     <title>窗帘订单管理</title>
   </head>
   <body>
+    <!-- Vue 应用挂载点 -->
     <div id="app"></div>
-    <script type="module" src="/main.js"></script>
+    <!-- 引入应用入口模块 -->
+    <script type="module" src="./main.js"></script>
   </body>
 </html>

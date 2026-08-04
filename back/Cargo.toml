@@ -1,15 +1,29 @@
+# ============================================================================
+# Cargo.toml —— Rust 后端项目清单
+# ============================================================================
+
 [package]
+# 包名：最终生成的可执行文件名为 order-management
 name = "order-management"
 version = "1.0.0"
 edition = "2024"
 
 [dependencies]
+# Web 服务器框架：提供路由、中间件、web::Data 共享状态等能力
 actix-web = "4"
+# Actix 运行时（配合 actix-web 使用）
 actix-rt = "2"
+# 序列化/反序列化框架（derive 特性用于结构体自动派生）
 serde = { version = "1", features = ["derive"] }
+# JSON 处理（与 serde 配合）
 serde_json = "1"
+# 异步运行时（当前版本下主要承载 web::block 阻塞线程池）
 tokio = { version = "1", features = ["full"] }
+# 日期时间处理（订单按日期分文件存储）
 chrono = "0.4"
+# 日志初始化
 env_logger = "0.10"
+# 日志门面（log::info 等）
 log = "0.4"
+# 随机数生成（用于生成 Token）
 rand = "0.8"

@@ -1,43 +1,80 @@
 {
+  // ============================================================================
+  // manifest.json —— uni-app 应用配置文件（支持注释）
+  //
+  // 配置应用的名称、版本以及各平台（App / 小程序 / H5）的运行参数。
+  // ============================================================================
+
+  // 应用名称
   "name": "窗帘订单管理",
+  // DCloud 应用 AppID（发布 App 时需申请；为空时本地开发可用）
   "appid": "",
+  // 应用描述
   "description": "窗帘订单管理系统前端",
+  // 版本名称（面向用户展示）
   "versionName": "1.0.0",
+  // 版本号（内部递增，用于版本比较）
   "versionCode": "100",
+  // 是否转换 px 为 rpx（false 表示不做 px 自动转换）
   "transformPx": false,
+
+  // ---- App 端（app-plus）配置 ----
   "app-plus": {
+    // 使用自定义组件
     "usingComponents": true,
+    // nvue 样式编译器版本
     "nvueStyleCompiler": "uni-app",
+    // 编译器版本（3 表示 uni-app vue3）
     "compilerVersion": 3,
+    // 启动屏（SplashScreen）配置
     "splashscreen": {
+      // 渲染完成前始终显示启动图
       "alwaysShowBeforeRender": true,
+      // 等待渲染
       "waiting": true,
+      // 渲染完成后自动关闭
       "autoclose": true,
+      // 延迟关闭毫秒数
       "delay": 0
     },
+    // 模块配置（插件等，当前未启用）
     "modules": {},
+    // 分发配置
     "distribute": {
+      // Android 平台配置
       "android": {
+        // 申请的安卓权限：联网 + 获取网络状态
         "permissions": [
           "<uses-permission android:name=\"android.permission.INTERNET\"/>",
           "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>"
         ],
+        // 允许明文 HTTP 流量（后端为 http://，开发阶段必需）
         "usesCleartextTraffic": true,
+        // 网络超时时间
         "networkTimeout": {
           "request": 15000
         }
       },
+      // iOS 平台配置（暂无特殊项）
       "ios": {},
+      // SDK 配置（暂无）
       "sdkConfigs": {}
     }
   },
+  // 快应用配置（暂无）
   "quickapp": {},
+
+  // ---- 微信小程序（mp-weixin）配置 ----
   "mp-weixin": {
+    // 小程序 AppID
     "appid": "",
+    // 运行配置
     "setting": {
+      // 关闭域名校验（开发阶段访问 http 后端）
       "urlCheck": false
     },
     "usingComponents": true
   },
+  // 使用的 Vue 版本（3 = Vue 3）
   "vueVersion": "3"
 }

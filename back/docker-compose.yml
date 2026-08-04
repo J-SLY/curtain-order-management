@@ -1,13 +1,30 @@
+# ============================================================================
+# docker-compose.yml —— 后端服务编排配置
+#
+# 通过环境变量 ADMIN_TOKEN 配置管理员 Token（从 .env 或 shell 环境读取）。
+# 数据放在宿主机的 ./data 目录，通过卷挂载到容器 /data，便于持久化与备份。
+# ============================================================================
+
 services:
+  # 窗帘订单管理后端服务
   curtain:
+    # 使用当前目录的 Dockerfile 构建镜像
     build: .
+    # 容器名
     container_name: order_manager
+    # 端口映射：宿主机 21888 -> 容器 21888
     ports:
       - "21888:21888"
+    # 容器环境变量
     environment:
+      # 管理员 Token（从宿主环境/.env 读取）
       ADMIN_TOKEN: ${ADMIN_TOKEN}
+      # 监听地址
       BIND_ADDR: 0.0.0.0:21888
+      # 容器内数据目录
       DATA_DIR: /data
+    # 卷挂载：宿主 ./data 持久化到容器 /data
     volumes:
       - ./data:/data
+    # 退出后自动重启（除非手动停止）
     restart: unless-stopped

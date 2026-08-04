@@ -1,7 +1,7 @@
 # 窗帘订单管理前端（Uni-App）
 
 基于 Uni-App（Vue 3）开发的窗帘订单管理客户端，对接
-[`curtain-order-management`](../curtain-order-management) 后端服务。
+[`order-management`](../back) 后端服务。
 
 ## 技术栈
 

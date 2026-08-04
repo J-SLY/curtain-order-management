@@ -67,8 +67,9 @@ docker compose down        # 停止
 
 - **Base URL**: `http://localhost:21888`（按部署环境调整）
 - **鉴权方式**: 请求头 `X-Api-Token`。Token 分两类：
-  - `ADMIN_TOKEN`：最高权限，可访问全部接口（含 `/api/token/*` 管理接口）
-  - 子 Token：通过 `/api/token/issue` 签发，只能访问订单接口，不可管理 Token
+  - `ADMIN_TOKEN`：管理员 Token，拥有全部权限，可访问所有接口（含 `/api/token/*`）
+  - 子 Token：通过 `/api/token/issue` 签发，携带**细粒度权限**（如 `order:create`），
+    只能访问被授予权限的接口；旧版（无 `permissions` 字段）子 Token 默认拥有全部业务权限
 - **Content-Type**: 所有 `POST` 请求需带 `Content-Type: application/json`
 - **响应格式**: JSON
 - **公共错误**：
@@ -76,37 +77,63 @@ docker compose down        # 停止
     ```json
     {"error": "未授权"}
     ```
+  - `403` 无权限（Token 有效，但不具备该接口所需权限）
+    ```json
+    {"error": "无权限"}
+    ```
   - `500` 服务端错误（读写失败、服务未初始化）
     ```json
     {"error": "读取失败"}
     ```
 
+#### 权限清单
+
+| 权限标识 | 说明 | 对应接口 |
+|---|---|---|
+| `order:view` | 查看订单 | `GET /api/order/list`、`GET /api/order/get/{id}` |
+| `order:create` | 新建订单 | `POST /api/order/new`、`GET /api/order/next_id` |
+| `order:edit` | 修改订单 | `POST /api/order/edit` |
+| `order:status` | 修改订单状态 | `POST /api/order/status` |
+| `order:delete` | 删除订单 | `POST /api/order/delete` |
+| `brand:view` | 查看品牌字典 | `GET /api/brand/list` |
+| `brand:edit` | 新增/删除品牌型号 | `POST /api/brand/new`、`POST /api/brand/delete` |
+| `template:view` | 查看商品模板 | `GET /api/template/list` |
+| `template:edit` | 保存/删除商品模板 | `POST /api/template/save`、`POST /api/template/delete` |
+| `token:list` | 列出子 Token | `GET /api/token/list` |
+| `token:issue` | 签发子 Token | `POST /api/token/issue` |
+| `token:revoke` | 吊销子 Token | `POST /api/token/revoke` |
+
+说明：
+- 签发时 `permissions` 为空默认授予全部业务权限（订单/字典/模板，不含 `token:*`）。
+- 子 Token 只能签发**自身权限的子集**，越权返回 `403`。
+
 ### 接口总览
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
-| `POST` | `/api/token/issue` | 管理员 | 签发子 Token |
-| `POST` | `/api/token/revoke` | 管理员 | 吊销子 Token |
-| `GET` | `/api/token/list` | 管理员 | 列出有效子 Token |
-| `GET` | `/api/order/next_id` | 全部 | 获取下一个订单号 |
-| `POST` | `/api/order/new` | 全部 | 创建订单 |
-| `GET` | `/api/order/get/{id}` | 全部 | 按 ID 查询订单 |
-| `GET` | `/api/order/list` | 全部 | 订单列表 |
-| `POST` | `/api/order/edit` | 全部 | 修改订单 |
-| `POST` | `/api/order/status` | 全部 | 设置订单状态 |
-| `POST` | `/api/order/delete` | 全部 | 删除订单 |
-| `POST` | `/api/brand/new` | 全部 | 提交品牌/型号（按商品类型） |
-| `GET` | `/api/brand/list` | 全部 | 返回全部品牌/型号（按类型+品牌分组） |
-| `POST` | `/api/brand/delete` | 全部 | 删除品牌/型号（按商品类型） |
-| `GET` | `/api/template/list` | 全部 | 商品类型模板列表 |
-| `POST` | `/api/template/save` | 全部 | 新增/更新商品类型模板 |
-| `POST` | `/api/template/delete` | 全部 | 删除商品类型模板 |
+| `POST` | `/api/token/issue` | `token:issue` | 签发子 Token |
+| `POST` | `/api/token/revoke` | `token:revoke` | 吊销子 Token |
+| `GET` | `/api/token/list` | `token:list` | 列出有效子 Token |
+| `GET` | `/api/token/me` | 任意有效 Token | 查询当前 Token 自身权限 |
+| `GET` | `/api/order/next_id` | `order:create` | 获取下一个订单号 |
+| `POST` | `/api/order/new` | `order:create` | 创建订单 |
+| `GET` | `/api/order/get/{id}` | `order:view` | 按 ID 查询订单 |
+| `GET` | `/api/order/list` | `order:view` | 订单列表 |
+| `POST` | `/api/order/edit` | `order:edit` | 修改订单 |
+| `POST` | `/api/order/status` | `order:status` | 设置订单状态 |
+| `POST` | `/api/order/delete` | `order:delete` | 删除订单 |
+| `POST` | `/api/brand/new` | `brand:edit` | 提交品牌/型号（按商品类型） |
+| `GET` | `/api/brand/list` | `brand:view` | 返回全部品牌/型号（按类型+品牌分组） |
+| `POST` | `/api/brand/delete` | `brand:edit` | 删除品牌/型号（按商品类型） |
+| `GET` | `/api/template/list` | `template:view` | 商品类型模板列表 |
+| `POST` | `/api/template/save` | `template:edit` | 新增/更新商品类型模板 |
+| `POST` | `/api/template/delete` | `template:edit` | 删除商品类型模板 |
 
 ---
 
 ### 1. 签发子 Token
 
-签发一个用于访问订单接口的子 Token。
+签发一个带细粒度权限的子 Token。
 
 **请求**
 
@@ -116,12 +143,13 @@ X-Api-Token: <ADMIN_TOKEN>
 Content-Type: application/json
 ```
 
-**请求体**（两个字段均可省略）：
+**请求体**（字段均可省略）：
 
 ```json
 {
   "expires_in": 3600,
-  "remark": "前台收银"
+  "remark": "前台收银",
+  "permissions": ["order:view", "order:create", "brand:view"]
 }
 ```
 
@@ -129,11 +157,18 @@ Content-Type: application/json
 |---|---|---|---|
 | `expires_in` | number | 否 | 有效期（秒）。省略则永不过期 |
 | `remark` | string | 否 | 备注，便于识别用途 |
+| `permissions` | string[] | 否 | 权限标识列表（见权限清单）。空则默认授予全部业务权限 |
 
 **响应 `200`**：
 
 ```json
 {"token": "7eadc19046bcf01afdd664935f3547e0"}
+```
+
+**响应 `403`**（请求的权限超出签发者权限）：
+
+```json
+{"error": "无权限签发包含更高权限的 Token"}
 ```
 
 **示例**：
@@ -142,7 +177,7 @@ Content-Type: application/json
 curl -X POST http://localhost:21888/api/token/issue \
   -H "X-Api-Token: $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"expires_in": 3600, "remark": "前台收银"}'
+  -d '{"expires_in": 3600, "remark": "前台收银", "permissions": ["order:view", "order:create"]}'
 ```
 
 ---
@@ -203,7 +238,8 @@ X-Api-Token: <ADMIN_TOKEN>
     "created_at": 1785729700,
     "expires_at": 1785733300,
     "revoked": false,
-    "remark": "前台收银"
+    "remark": "前台收银",
+    "permissions": ["order:view", "order:create"]
   }
 ]
 ```
@@ -215,10 +251,47 @@ X-Api-Token: <ADMIN_TOKEN>
 | `expires_at` | number \| null | 过期时间（Unix 秒），`null` 表示永不过期 |
 | `revoked` | boolean | 是否已吊销 |
 | `remark` | string | 备注 |
+| `permissions` | string[] | 生效权限列表（旧数据已补全为业务默认权限） |
 
 ---
 
-### 4. 获取下一个订单号
+### 4. 查询当前 Token 权限
+
+返回当前登录 Token 的身份与生效权限，供前端判断登录级别、决定渲染哪些功能入口。
+
+**请求**
+
+```
+GET /api/token/me
+X-Api-Token: <具备对应权限的 Token>
+```
+
+**响应 `200`**（管理员）：
+
+```json
+{
+  "is_admin": true,
+  "permissions": ["order:view", "order:create", "...", "token:list", "token:issue", "token:revoke"]
+}
+```
+
+**响应 `200`**（子 Token）：
+
+```json
+{
+  "is_admin": false,
+  "permissions": ["order:view", "order:create"]
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `is_admin` | boolean | 是否为管理员 Token |
+| `permissions` | string[] | 当前 Token 的生效权限列表 |
+
+---
+
+### 5. 获取下一个订单号
 
 返回下一个可用订单号（不占用、不创建订单）。
 
@@ -226,7 +299,7 @@ X-Api-Token: <ADMIN_TOKEN>
 
 ```
 GET /api/order/next_id
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 ```
 
 **响应 `200`**：
@@ -247,7 +320,7 @@ X-Api-Token: <任意有效 Token>
 
 ```
 POST /api/order/new
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 Content-Type: application/json
 ```
 
@@ -296,7 +369,7 @@ Content-Type: application/json
 
 ```
 GET /api/order/get/{id}
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 ```
 
 路径参数 `id`：订单号，如 `T-001`。
@@ -325,7 +398,7 @@ curl http://localhost:21888/api/order/get/T-001 -H "X-Api-Token: $ADMIN_TOKEN"
 
 ```
 GET /api/order/list
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 ```
 
 **响应 `200`**：订单数组，按存储顺序排列：
@@ -356,7 +429,7 @@ X-Api-Token: <任意有效 Token>
 
 ```
 POST /api/order/edit
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 Content-Type: application/json
 ```
 
@@ -386,7 +459,7 @@ Content-Type: application/json
 
 ```
 POST /api/order/status
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 Content-Type: application/json
 ```
 
@@ -419,7 +492,7 @@ Content-Type: application/json
 
 ```
 POST /api/order/delete
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 Content-Type: application/json
 ```
 
@@ -453,7 +526,7 @@ Content-Type: application/json
 
 ```
 POST /api/brand/new
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 Content-Type: application/json
 ```
 
@@ -506,7 +579,7 @@ curl -X POST http://localhost:21888/api/brand/new \
 
 ```
 GET /api/brand/list
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 ```
 
 **响应 `200`**：
@@ -529,7 +602,7 @@ X-Api-Token: <任意有效 Token>
 
 ```
 POST /api/brand/delete
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 Content-Type: application/json
 ```
 
@@ -567,7 +640,7 @@ Content-Type: application/json
 
 ```
 GET /api/template/list
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 ```
 
 **响应 `200`**：
@@ -593,7 +666,7 @@ X-Api-Token: <任意有效 Token>
 
 ```
 POST /api/template/save
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 Content-Type: application/json
 ```
 
@@ -637,7 +710,7 @@ Content-Type: application/json
 
 ```
 POST /api/template/delete
-X-Api-Token: <任意有效 Token>
+X-Api-Token: <具备对应权限的 Token>
 Content-Type: application/json
 ```
 

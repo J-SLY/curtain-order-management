@@ -1,77 +1,74 @@
 {
+  // ============================================================================
+  // pages.json —— uni-app 页面与全局配置（支持注释）
+  //
+  // 集中注册所有页面，并配置多端化的全局样式与底部标签栏（tabBar）。
+  // ============================================================================
+
+  // ---- 页面注册列表（pages 数组首项为应用启动后的首页） ----
   "pages": [
     {
+      // 订单列表页（首页，默认入口）
       "path": "pages/index/index",
       "style": {
         "navigationBarTitleText": "订单列表",
+        // 开启下拉刷新（对应页面 onPullDownRefresh 钩子）
         "enablePullDownRefresh": true
       }
     },
     {
+      // 品牌字典页（商品类型 + 品牌/型号）
       "path": "pages/catalog/catalog",
       "style": {
         "navigationBarTitleText": "品牌字典"
       }
     },
     {
+      // Token 管理页
       "path": "pages/token/token",
       "style": {
         "navigationBarTitleText": "Token 管理"
       }
     },
     {
+      // 我的页（服务器配置 / 退出）
       "path": "pages/mine/mine",
       "style": {
         "navigationBarTitleText": "我的"
       }
     },
     {
+      // 登录设置页
       "path": "pages/login/login",
       "style": {
         "navigationBarTitleText": "登录设置"
       }
     },
     {
+      // 新建/编辑订单页
       "path": "pages/order/edit/edit",
       "style": {
         "navigationBarTitleText": "新建订单"
       }
     },
     {
+      // 订单详情页
       "path": "pages/order/detail/detail",
       "style": {
         "navigationBarTitleText": "订单详情"
       }
     }
   ],
+
+  // ---- 全局样式（作用于所有页面） ----
   "globalStyle": {
+    // 导航栏文字颜色（白色）
     "navigationBarTextStyle": "white",
+    // 导航栏标题（作为默认标题）
     "navigationBarTitleText": "窗帘订单管理",
+    // 导航栏背景色（与 uni.scss 的 $primary-color 一致）
     "navigationBarBackgroundColor": "#2b6cb0",
+    // 页面背景色（与 uni.scss 的 $bg-color 一致）
     "backgroundColor": "#f5f6fa"
-  },
-  "tabBar": {
-    "color": "#8a8a8a",
-    "selectedColor": "#2b6cb0",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "black",
-    "list": [
-      {
-        "pagePath": "pages/index/index",
-        "text": "订单"
-      },
-      {
-        "pagePath": "pages/catalog/catalog",
-        "text": "字典"
-      },
-      {
-        "pagePath": "pages/token/token",
-        "text": "管理"
-      },
-      {
-        "pagePath": "pages/mine/mine",
-        "text": "我的"
-      }
-    ]
   }
 }

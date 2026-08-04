@@ -1,21 +1,44 @@
+// ============================================================================
+// 订单 HTTP 接口处理器模块
+//
+// 提供订单相关的全部接口：
+//   - GET  /api/order/next_id   获取下一个自动编号
+//   - POST /api/order/new       新建订单
+//   - GET  /api/order/get/{id}  查询单个订单
+//   - GET  /api/order/list      查询全部订单
+//   - POST /api/order/edit      更新订单
+//   - POST /api/order/status    修改订单状态
+//   - POST /api/order/delete    删除订单
+//
+// 为不阻塞异步运行时，所有文件 IO 均通过 web::block 移到阻塞线程池执行。
+// ============================================================================
+
 use crate::order::{OrderDetails, Status};
 use crate::storage::OrderStore;
 use actix_web::{HttpResponse, Responder, get, post, web};
 use serde::Deserialize;
 use std::sync::Mutex;
 
+/// 订单自动编号配置。
 #[derive(Clone)]
 pub struct IdConfig {
+    /// 订单号前缀（如 T）
     pub prefix: String,
+    /// 序号位数（不足则前补零）
     pub digits: usize,
 }
 
+/// 新建订单时的内部错误类型，用于区分具体的失败原因以返回对应 HTTP 状态码。
 enum NewOrderError {
+    /// 订单号已存在
     Conflict,
+    /// 读取数据失败
     Read,
+    /// 保存失败
     Save,
 }
 
+/// 处理 GET /api/order/next_id —— 获取下一个自动订单编号。
 #[get("/api/order/next_id")]
 pub async fn next_order_id(
     store: web::Data<Mutex<OrderStore>>,
@@ -34,6 +57,10 @@ pub async fn next_order_id(
     }
 }
 
+/// 处理 POST /api/order/new —— 新建订单。
+///
+/// - 若请求中未提供订单号，则自动生成
+/// - 若订单号已存在则返回 409 冲突
 #[post("/api/order/new")]
 pub async fn new_order(
     store: web::Data<Mutex<OrderStore>>,
@@ -45,11 +72,13 @@ pub async fn new_order(
     let config = config.clone();
     let result = web::block(move || -> Result<OrderDetails, NewOrderError> {
         let store = store.lock().unwrap();
+        // 订单号为空时自动生成
         if order.id.trim().is_empty() {
             order.id = store
                 .next_id(&config.prefix, config.digits)
                 .map_err(|_| NewOrderError::Read)?;
         }
+        // 校验订单号是否已被占用
         match store.get(&order.id).map_err(|_| NewOrderError::Read)? {
             Some(_) => Err(NewOrderError::Conflict),
             None => {
@@ -68,6 +97,7 @@ pub async fn new_order(
     }
 }
 
+/// 处理 GET /api/order/get/{id} —— 查询单个订单。
 #[get("/api/order/get/{id}")]
 pub async fn get_order(
     store: web::Data<Mutex<OrderStore>>,
@@ -87,6 +117,7 @@ pub async fn get_order(
     }
 }
 
+/// 处理 GET /api/order/list —— 查询全部订单。
 #[get("/api/order/list")]
 pub async fn list_orders(store: web::Data<Mutex<OrderStore>>) -> impl Responder {
     let store = store.clone();
@@ -101,6 +132,9 @@ pub async fn list_orders(store: web::Data<Mutex<OrderStore>>) -> impl Responder 
     }
 }
 
+/// 处理 POST /api/order/edit —— 更新订单。
+///
+/// 订单号必填；订单不存在时返回 404。
 #[post("/api/order/edit")]
 pub async fn edit_order(
     store: web::Data<Mutex<OrderStore>>,
@@ -126,12 +160,16 @@ pub async fn edit_order(
     }
 }
 
+/// 修改订单状态的请求体。
 #[derive(Deserialize)]
 pub struct SetStatusReq {
+    /// 订单编号
     pub id: String,
+    /// 目标状态
     pub status: Status,
 }
 
+/// 处理 POST /api/order/status —— 修改订单状态。
 #[post("/api/order/status")]
 pub async fn set_order_status(
     store: web::Data<Mutex<OrderStore>>,
@@ -158,11 +196,14 @@ pub async fn set_order_status(
     }
 }
 
+/// 删除订单的请求体。
 #[derive(Deserialize)]
 pub struct DeleteOrderReq {
+    /// 订单编号
     pub id: String,
 }
 
+/// 处理 POST /api/order/delete —— 删除订单。
 #[post("/api/order/delete")]
 pub async fn delete_order(
     store: web::Data<Mutex<OrderStore>>,
